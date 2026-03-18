@@ -1,0 +1,11 @@
+services:
+  proxmox-toggle:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: proxmox-toggle
+    env_file:
+      - .env
+    ports:
+      - "${PORT:-8787}:${PORT:-8787}"
+    restart: unless-stopped
