@@ -2,6 +2,7 @@
 import json
 import os
 import ssl
+import sys
 import threading
 import time
 import urllib.error
@@ -108,8 +109,17 @@ class Handler(BaseHTTPRequestHandler):
         print(f"[{self.log_date_time_string()}] {self.client_address[0]} {fmt % args}")
 
 
+class QuietThreadingHTTPServer(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        exc_type, exc, _ = sys.exc_info()
+        if isinstance(exc, (ConnectionResetError, BrokenPipeError, TimeoutError)):
+            print(f"[{time.strftime('%d/%b/%Y %H:%M:%S')}] {client_address[0]} disconnected early")
+            return
+        super().handle_error(request, client_address)
+
+
 if __name__ == "__main__":
     print(f"Starting Proxmox toggle webhook on 0.0.0.0:{PORT}")
     print("Endpoint: /toggle?key=<WEBHOOK_KEY>")
-    server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+    server = QuietThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     server.serve_forever()
